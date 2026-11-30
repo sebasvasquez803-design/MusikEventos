@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GrupoMusical;
 use App\Models\Reserva;
+use App\Models\Usuario;
 use App\Models\DetallePago;
 use App\Mail\ReservaConfirmada;
 use Carbon\Carbon;
@@ -72,7 +73,23 @@ class ReservaController extends Controller
         $precioPorHora = $grupo ? (float) $grupo->precio_hora : 0;
         $total = $precioPorHora * $horas;
 
-        $numeroDocumento = $usuario?->usuario?->numero_doc;
+        $perfil = $usuario?->usuario;
+        if ($usuario && !$perfil) {
+            $nombre = trim((string) $usuario->name);
+            $partes = preg_split('/\s+/', $nombre, 2) ?: [$nombre];
+            $perfil = Usuario::create([
+                'tipo_doc' => 'CC',
+                'numero_doc' => str_pad((string) $usuario->id, 10, '0', STR_PAD_LEFT),
+                'user_id' => $usuario->id,
+                'id_tipo_persona' => 3,
+                'nombre' => mb_substr($partes[0], 0, 25),
+                'apellido' => mb_substr($partes[1] ?? '', 0, 25),
+                'estado' => true,
+                'fecha_registro' => now()->toDateString(),
+            ]);
+        }
+
+        $numeroDocumento = $perfil?->numero_doc;
 
         $reserva = DB::transaction(function () use ($validated, $total, $numeroDocumento, $usuario) {
             $reserva = Reserva::create([

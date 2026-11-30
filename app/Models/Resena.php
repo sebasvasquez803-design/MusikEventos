@@ -30,4 +30,9 @@ class Resena extends Model
     {
         return $this->belongsTo(Usuario::class, 'numero_doc', 'numero_doc');
     }
+
+    public function grupoMusical(): BelongsTo
+    {
+        return $this->belongsTo(GrupoMusical::class, 'nit', 'nit');
+    }
 }

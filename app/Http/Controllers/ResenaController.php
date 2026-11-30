@@ -6,6 +6,8 @@ use App\Models\Resena;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Usuario;
 
 class ResenaController extends Controller
 {
@@ -41,12 +43,31 @@ class ResenaController extends Controller
             'numero_estrellas' => ['required', 'integer', 'min:1', 'max:5'],
         ]);
 
+        $user = Auth::user();
+        $usuario = $user?->usuario;
+
+        if ($user && !$usuario) {
+            $nombre = trim((string) $user->name);
+            $partes = preg_split('/\s+/', $nombre, 2) ?: [$nombre];
+            $usuario = Usuario::create([
+                'tipo_doc' => 'CC',
+                'numero_doc' => str_pad((string) $user->id, 10, '0', STR_PAD_LEFT),
+                'user_id' => $user->id,
+                'id_tipo_persona' => 3,
+                'nombre' => mb_substr($partes[0], 0, 25),
+                'apellido' => mb_substr($partes[1] ?? '', 0, 25),
+                'estado' => true,
+                'fecha_registro' => now()->toDateString(),
+            ]);
+        }
+
         Resena::create([
             'nit' => $validated['nit'],
-            'nombre_usuario' => $validated['nombre_usuario'],
+            'nombre_usuario' => trim($usuario?->nombre.' '.$usuario?->apellido) ?: $validated['nombre_usuario'],
             'comentario' => $validated['comentario'],
             'numero_estrellas' => $validated['numero_estrellas'],
             'fecha' => now()->toDateString(),
+            'numero_doc' => $usuario?->numero_doc,
         ]);
 
         return redirect()->back()->with('success', 'Tu reseña fue enviada correctamente.');

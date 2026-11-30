@@ -243,6 +243,43 @@ header > .logito {
     outline-offset: 3px;
 }
 
+.home-site-header .usuario {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.home-site-header .nav-profile-link {
+    width: auto;
+    min-width: 132px;
+    height: 51px;
+}
+
+.home-site-header .nav-profile-inner {
+    width: 100%;
+    gap: 8px;
+    padding: 0 10px;
+}
+
+.home-site-header .nav-profile-inner img {
+    width: 34px;
+    height: 34px;
+    border: 2px solid #d6b25d;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.home-site-header .nav-profile-inner i {
+    color: #d6b25d;
+}
+
+.home-site-header .nav-profile-inner p {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
 .home-site-header .nav-register-link {
     display: inline-flex;
     min-height: 51px;
