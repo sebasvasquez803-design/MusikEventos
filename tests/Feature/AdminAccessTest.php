@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Genero;
+use App\Models\GrupoMusical;
+use App\Models\Reserva;
 use App\Models\User;
+use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,6 +32,9 @@ class AdminAccessTest extends TestCase
             ->get(route('panel.admin'))
             ->assertForbidden();
 
+        $this->get(route('panel.admin.statistics'))
+            ->assertForbidden();
+
         $this->get(route('generos.index'))
             ->assertForbidden();
 
@@ -48,7 +54,9 @@ class AdminAccessTest extends TestCase
 
         $this->actingAs($administrator)
             ->get(route('panel.admin'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Actividad general')
+            ->assertSee('Administradores autorizados');
 
         $this->get(route('generos.index'))
             ->assertOk();
@@ -57,5 +65,27 @@ class AdminAccessTest extends TestCase
             ->assertRedirect(route('generos.index'));
 
         $this->assertDatabaseHas('genero', ['nombre_genero' => 'Salsa']);
+    }
+
+    public function test_administrators_can_retrieve_live_dashboard_statistics_and_authorized_accounts(): void
+    {
+        $administrator = User::factory()->create(['email' => 'mican@gmail.com']);
+        User::factory()->create(['email' => 'jh@gmail.com']);
+        User::factory()->create(['email' => 'not-admin@example.com']);
+        Usuario::create(['nombre' => 'Cliente']);
+        GrupoMusical::create(['nombre_grupo' => 'Ritmo']);
+        Genero::create(['nombre_genero' => 'Salsa']);
+        Reserva::create([]);
+
+        $this->actingAs($administrator)
+            ->getJson(route('panel.admin.statistics'))
+            ->assertOk()
+            ->assertJsonPath('statistics.profiles', 1)
+            ->assertJsonPath('statistics.groups', 1)
+            ->assertJsonPath('statistics.genres', 1)
+            ->assertJsonPath('statistics.reservations', 1)
+            ->assertJsonPath('statistics.administrators', 2)
+            ->assertJsonCount(2, 'administrators')
+            ->assertJsonMissing(['email' => 'not-admin@example.com']);
     }
 }

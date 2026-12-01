@@ -7,6 +7,7 @@ use App\Concerns\HasTeams;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -81,6 +82,15 @@ class User extends Authenticatable implements PasskeyUser
     {
         // Determina si el usuario puede ver y usar las acciones administrativas.
         return in_array($this->email, self::GROUP_ADMINISTRATOR_EMAILS, true);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeAdministrators(Builder $query): Builder
+    {
+        return $query->whereIn('email', self::GROUP_ADMINISTRATOR_EMAILS);
     }
 
     public function canDeleteMusicalGroups(): bool

@@ -78,6 +78,8 @@ Route::middleware(['auth', 'can:access-admin-panel'])->group(function () {
 
     Route::get('/panel-admin', [PanelAdminController::class, 'index'])
         ->name('panel.admin');
+    Route::get('/panel-admin/estadisticas', [PanelAdminController::class, 'statistics'])
+        ->name('panel.admin.statistics');
 
     Route::resource('generos', GeneroController::class);
     Route::resource('grupos', GrupoMusicalController::class);
