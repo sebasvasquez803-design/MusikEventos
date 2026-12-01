@@ -33,10 +33,80 @@
         </div>
     </header>
     <main class="admin-panel">
+      <section class="admin-overview" aria-label="Resumen de la plataforma">
+          <div class="admin-overview__heading">
+              <div>
+                  <span class="admin-section-eyebrow">RESUMEN DE LA PLATAFORMA</span>
+                  <h2>Actividad general</h2>
+              </div>
+              <div class="admin-live-status" role="status" aria-live="polite">
+                  <span class="admin-live-status__dot" aria-hidden="true"></span>
+                  <span id="admin-refresh-status">Actualizado {{ \Illuminate\Support\Carbon::parse($statisticsUpdatedAt)->format('H:i:s') }}</span>
+                  <button class="admin-refresh-button" id="admin-refresh-button" type="button" aria-label="Actualizar estadísticas ahora">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m10-1a7 7 0 0 0-12-4L4 12m16 0-3 5a7 7 0 0 1-12-4"></path></svg>
+                      Actualizar
+                  </button>
+              </div>
+          </div>
+          <div class="admin-stats-grid">
+              <article class="admin-stat-card" data-stat-card="profiles">
+                  <span class="admin-stat-card__icon" aria-hidden="true">P</span>
+                  <span class="admin-stat-card__label">Perfiles registrados</span>
+                  <strong class="admin-stat-card__value" data-stat="profiles">{{ number_format($statistics['profiles'], 0, ',', '.') }}</strong>
+                  <span class="admin-stat-card__hint">Clientes, representantes y artistas</span>
+              </article>
+              <article class="admin-stat-card" data-stat-card="groups">
+                  <span class="admin-stat-card__icon" aria-hidden="true">G</span>
+                  <span class="admin-stat-card__label">Grupos musicales</span>
+                  <strong class="admin-stat-card__value" data-stat="groups">{{ number_format($statistics['groups'], 0, ',', '.') }}</strong>
+                  <span class="admin-stat-card__hint">Grupos en el catálogo</span>
+              </article>
+              <article class="admin-stat-card" data-stat-card="genres">
+                  <span class="admin-stat-card__icon" aria-hidden="true">♪</span>
+                  <span class="admin-stat-card__label">Géneros musicales</span>
+                  <strong class="admin-stat-card__value" data-stat="genres">{{ number_format($statistics['genres'], 0, ',', '.') }}</strong>
+                  <span class="admin-stat-card__hint">Categorías disponibles</span>
+              </article>
+              <article class="admin-stat-card" data-stat-card="reservations">
+                  <span class="admin-stat-card__icon" aria-hidden="true">R</span>
+                  <span class="admin-stat-card__label">Reservas</span>
+                  <strong class="admin-stat-card__value" data-stat="reservations">{{ number_format($statistics['reservations'], 0, ',', '.') }}</strong>
+                  <span class="admin-stat-card__hint">Solicitudes registradas</span>
+              </article>
+          </div>
+      </section>
+
+      <section class="admin-administrators" aria-labelledby="admin-administrators-title">
+          <div class="admin-overview__heading">
+              <div>
+                  <span class="admin-section-eyebrow">ACCESO Y EQUIPO</span>
+                  <h2 id="admin-administrators-title">Administradores autorizados</h2>
+              </div>
+              <span class="admin-administrators__count"><strong data-stat="administrators">{{ number_format($statistics['administrators'], 0, ',', '.') }}</strong> cuentas</span>
+          </div>
+          <ul class="admin-administrator-list" id="admin-administrator-list" aria-live="polite">
+              @forelse ($administrators as $administrator)
+                  <li class="admin-administrator">
+                      <span class="admin-administrator__avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($administrator['name'], 0, 1)) }}</span>
+                      <span class="admin-administrator__details">
+                          <strong>{{ $administrator['name'] }}</strong>
+                          <span>{{ $administrator['email'] }}</span>
+                      </span>
+                      <span class="admin-administrator__badge">Administrador</span>
+                  </li>
+              @empty
+                  <li class="admin-administrator-list__empty">No hay cuentas administradoras registradas.</li>
+              @endforelse
+          </ul>
+      </section>
+
       <section class="admin-grid">
           {{-- Tarjeta de géneros. --}}
           <article class="admin-card">
-              <h2>Género</h2>
+              <div class="admin-card__heading">
+                  <h2>Género</h2>
+                  <span class="admin-card__count"><strong>{{ $generos->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="genero">
@@ -58,7 +128,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay géneros</li>
+                      <li class="admin-list__empty">No hay géneros</li>
                   @endforelse
               </ul>
 
@@ -69,7 +139,10 @@
           </article>
 
           <article class="admin-card">
-              <h2>Sub Género</h2>
+              <div class="admin-card__heading">
+                  <h2>Sub Género</h2>
+                  <span class="admin-card__count"><strong>{{ $subgeneros->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="subgenero">
@@ -91,7 +164,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay subgéneros</li>
+                      <li class="admin-list__empty">No hay subgéneros</li>
                   @endforelse
               </ul>
 
@@ -104,7 +177,10 @@
           {{-- Tarjeta de clientes. Como los clientes también viven en la tabla usuario,
                aquí se usa id_tipo_persona = 3 para filtrar solo ese tipo. --}}
           <article class="admin-card">
-              <h2>Cliente</h2>
+              <div class="admin-card__heading">
+                  <h2>Cliente</h2>
+                  <span class="admin-card__count"><strong>{{ $clientes->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="cliente">
@@ -126,7 +202,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay clientes</li>
+                      <li class="admin-list__empty">No hay clientes</li>
                   @endforelse
               </ul>
 
@@ -137,7 +213,10 @@
           </article>
 
           <article class="admin-card">
-              <h2>Grupo Musical</h2>
+              <div class="admin-card__heading">
+                  <h2>Grupo Musical</h2>
+                  <span class="admin-card__count"><strong>{{ $grupos->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="grupo">
@@ -159,7 +238,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay grupos</li>
+                      <li class="admin-list__empty">No hay grupos</li>
                   @endforelse
               </ul>
 
@@ -171,7 +250,10 @@
 
           {{-- Tarjeta de representantes legales. Aquí se usa usuario con id_tipo_persona = 1. --}}
           <article class="admin-card">
-              <h2>Representante Legal</h2>
+              <div class="admin-card__heading">
+                  <h2>Representante Legal</h2>
+                  <span class="admin-card__count"><strong>{{ $representantes->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="representante">
@@ -193,7 +275,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay representantes</li>
+                      <li class="admin-list__empty">No hay representantes</li>
                   @endforelse
               </ul>
 
@@ -205,7 +287,10 @@
 
           {{-- Tarjeta de artistas solistas. Aquí se usa id_tipo_persona = 2. --}}
           <article class="admin-card">
-              <h2>Artista Solista</h2>
+              <div class="admin-card__heading">
+                  <h2>Artista Solista</h2>
+                  <span class="admin-card__count"><strong>{{ $artistas->count() }}</strong> visibles</span>
+              </div>
 
               <form method="GET" action="{{ route('panel.admin') }}">
                   <input type="hidden" name="entidad" value="artista">
@@ -227,7 +312,7 @@
                           </div>
                       </li>
                   @empty
-                      <li>No hay artistas</li>
+                      <li class="admin-list__empty">No hay artistas</li>
                   @endforelse
               </ul>
 
@@ -237,5 +322,98 @@
               </div>
           </article>
     </main>
+    <script>
+        (() => {
+            const refreshButton = document.getElementById('admin-refresh-button');
+            const refreshStatus = document.getElementById('admin-refresh-status');
+            const liveStatus = document.querySelector('.admin-live-status');
+            const administratorList = document.getElementById('admin-administrator-list');
+            const numberFormat = new Intl.NumberFormat('es-CO');
+            let isRefreshing = false;
+
+            const renderAdministrators = (administrators) => {
+                administratorList.replaceChildren();
+
+                if (administrators.length === 0) {
+                    const emptyMessage = document.createElement('li');
+                    emptyMessage.className = 'admin-administrator-list__empty';
+                    emptyMessage.textContent = 'No hay cuentas administradoras registradas.';
+                    administratorList.append(emptyMessage);
+                    return;
+                }
+
+                administrators.forEach((administrator) => {
+                    const item = document.createElement('li');
+                    item.className = 'admin-administrator';
+
+                    const avatar = document.createElement('span');
+                    avatar.className = 'admin-administrator__avatar';
+                    avatar.setAttribute('aria-hidden', 'true');
+                    avatar.textContent = Array.from(administrator.name)[0]?.toLocaleUpperCase('es-CO') ?? '';
+
+                    const details = document.createElement('span');
+                    details.className = 'admin-administrator__details';
+                    const name = document.createElement('strong');
+                    name.textContent = administrator.name;
+                    const email = document.createElement('span');
+                    email.textContent = administrator.email;
+                    details.append(name, email);
+
+                    const badge = document.createElement('span');
+                    badge.className = 'admin-administrator__badge';
+                    badge.textContent = 'Administrador';
+                    item.append(avatar, details, badge);
+                    administratorList.append(item);
+                });
+            };
+
+            const refreshStatistics = async () => {
+                if (isRefreshing) {
+                    return;
+                }
+
+                isRefreshing = true;
+                refreshButton.disabled = true;
+                refreshButton.classList.add('is-refreshing');
+                refreshStatus.textContent = 'Actualizando…';
+
+                try {
+                    const response = await fetch(@json(route('panel.admin.statistics')), {
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store',
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Error HTTP ${response.status}`);
+                    }
+
+                    const dashboard = await response.json();
+
+                    Object.entries(dashboard.statistics).forEach(([key, value]) => {
+                        const statistic = document.querySelector(`[data-stat="${key}"]`);
+                        if (statistic) {
+                            statistic.textContent = numberFormat.format(value);
+                        }
+                    });
+
+                    renderAdministrators(dashboard.administrators);
+                    const updatedAt = new Date(dashboard.statisticsUpdatedAt);
+                    refreshStatus.textContent = `Actualizado ${updatedAt.toLocaleTimeString('es-CO')}`;
+                    liveStatus.classList.remove('is-error');
+                } catch (error) {
+                    console.error('No se pudieron actualizar las estadísticas del panel:', error);
+                    refreshStatus.textContent = 'No se pudo actualizar. Intenta de nuevo.';
+                    liveStatus.classList.add('is-error');
+                } finally {
+                    isRefreshing = false;
+                    refreshButton.disabled = false;
+                    refreshButton.classList.remove('is-refreshing');
+                }
+            };
+
+            refreshButton.addEventListener('click', refreshStatistics);
+            window.setInterval(refreshStatistics, 30000);
+        })();
+    </script>
 </body>
 </html>

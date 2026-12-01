@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Genero;
 use App\Models\GrupoMusical;
+use App\Models\Reserva;
 use App\Models\Subgenero;
 use App\Models\Usuario;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PanelAdminController extends Controller
@@ -50,6 +53,8 @@ class PanelAdminController extends Controller
             }))
             ->latest('id_usuario'), 'artista')->get();
 
+        $dashboard = $this->dashboardData();
+
         return view('panel_admin', compact(
             'generos',
             'subgeneros',
@@ -60,7 +65,37 @@ class PanelAdminController extends Controller
             'entidad',
             'nombre',
             'mostrar',
-        ));
+        ) + $dashboard);
+    }
+
+    public function statistics(): JsonResponse
+    {
+        return response()->json($this->dashboardData());
+    }
+
+    private function dashboardData(): array
+    {
+        $administrators = User::query()
+            ->administrators()
+            ->orderBy('name')
+            ->get(['name', 'email'])
+            ->map(fn (User $user): array => [
+                'name' => $user->name,
+                'email' => $user->email,
+            ])
+            ->values();
+
+        return [
+            'statistics' => [
+                'profiles' => Usuario::query()->count(),
+                'groups' => GrupoMusical::query()->count(),
+                'genres' => Genero::query()->count(),
+                'reservations' => Reserva::query()->count(),
+                'administrators' => $administrators->count(),
+            ],
+            'administrators' => $administrators,
+            'statisticsUpdatedAt' => now()->toIso8601String(),
+        ];
     }
 }
 
