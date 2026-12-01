@@ -255,6 +255,12 @@ header > .logito {
     height: 51px;
 }
 
+.home-site-header .nav-group-profile-link {
+    width: auto;
+    min-width: 132px;
+    height: 51px;
+}
+
 .home-site-header .nav-profile-inner {
     width: 100%;
     gap: 8px;
@@ -1158,8 +1164,13 @@ header > .logito {
         grid-row: 1;
     }
 
-    .home-site-header .nav-calendar-link {
+    .home-site-header .usuario > .nav-group-profile-link {
         grid-column: 2;
+        grid-row: 1;
+    }
+
+    .home-site-header .nav-calendar-link {
+        grid-column: 3;
         grid-row: 1;
         display: flex;
         min-width: 0;

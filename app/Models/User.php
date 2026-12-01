@@ -89,6 +89,11 @@ class User extends Authenticatable implements PasskeyUser
         return $this->canManageMusicalGroups();
     }
 
+    public function isRepresentativeLegal(): bool
+    {
+        return (int) $this->id_tipo_persona === 1;
+    }
+
     public function usuario(): HasOne
     {
         return $this->hasOne(Usuario::class, 'user_id', 'id');

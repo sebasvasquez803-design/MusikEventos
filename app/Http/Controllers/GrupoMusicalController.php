@@ -13,6 +13,77 @@ use Illuminate\Support\Facades\Auth;
 
 class GrupoMusicalController extends Controller
 {
+    public function representativeDashboard()
+    {
+        abort_unless(auth()->user()?->isRepresentativeLegal(), 403);
+
+        return view('dash_rep');
+    }
+
+    public function groupProfile()
+    {
+        $user = auth()->user();
+        abort_unless($user?->isRepresentativeLegal(), 403);
+
+        $representante = $user->usuario;
+        $grupos = $representante?->numero_doc
+            ? GrupoMusical::query()
+            ->where('numero_doc', $representante->numero_doc)
+            ->with([
+                'subgenero.genero',
+                'reservas.usuario',
+                'resenas.usuario',
+            ])
+            ->orderBy('nombre_grupo')
+            ->get()
+            : collect();
+
+        $grupo = $grupos->count() === 1 ? $grupos->first() : null;
+
+        if ($grupos->isEmpty() || $grupos->count() > 1) {
+            return view('perfil_grupo', [
+                'grupo' => $grupo,
+                'grupos' => $grupos,
+                'representante' => $representante,
+            ]);
+        }
+
+        $hoy = now()->toDateString();
+        $proximasReservas = $grupo->reservas
+            ->filter(function ($reserva) use ($hoy) {
+                return $reserva->fecha
+                    && (string) $reserva->fecha >= $hoy
+                    && !in_array(strtolower((string) $reserva->estado), ['cancelado', 'cancelada'], true);
+            })
+            ->sortBy('fecha')
+            ->values();
+
+        $promedioResenas = $grupo->resenas
+            ->whereNotNull('numero_estrellas')
+            ->avg('numero_estrellas');
+
+        return view('perfil_grupo', [
+            'grupo' => $grupo,
+            'grupos' => $grupos,
+            'representante' => $representante,
+            'proximasReservas' => $proximasReservas,
+            'promedioResenas' => $promedioResenas ? round($promedioResenas, 1) : 0,
+        ]);
+    }
+
+    private function canManageGrupo(GrupoMusical $grupo): bool
+    {
+        $user = auth()->user();
+
+        return (bool) (
+            $user?->canManageMusicalGroups()
+            || (
+                $user?->isRepresentativeLegal()
+                && $grupo->numero_doc === $user->usuario?->numero_doc
+            )
+        );
+    }
+
     public function joinGroup(Request $request)
     {
         $buscar = trim((string) $request->query('buscar'));
@@ -230,6 +301,12 @@ class GrupoMusicalController extends Controller
     // Valida y registra un grupo desde el formulario web
     public function storeFromForm(Request $request): RedirectResponse
     {
+        abort_unless(
+            auth()->user()?->isRepresentativeLegal()
+            || auth()->user()?->canManageMusicalGroups(),
+            403
+        );
+
         $validated = $request->validate([
             'nit' => ['required', 'string', 'unique:grupo_musical,nit', 'digits:10'],
             'id_subgenero' => ['required', 'integer', 'exists:subgenero,id_subgenero'],
@@ -261,6 +338,8 @@ class GrupoMusicalController extends Controller
             $validated['video_url'] = null;
         }
 
+        $validated['numero_doc'] = auth()->user()?->usuario?->numero_doc;
+
         $grupoMusical = new GrupoMusical();
         $grupoMusical->fill($validated);
         $grupoMusical->save();
@@ -274,7 +353,7 @@ class GrupoMusicalController extends Controller
     // Muestra el formulario de edición para administradores autorizados
     public function edit(GrupoMusical $grupoMusical)
     {
-        abort_unless(auth()->user()?->canManageMusicalGroups(), 403);
+        abort_unless($this->canManageGrupo($grupoMusical), 403);
 
         return view('sesion.editar_grupo', compact('grupoMusical'));
     }
@@ -282,7 +361,7 @@ class GrupoMusicalController extends Controller
     // Actualiza los datos del grupo y reemplaza sus archivos
     public function updateFromForm(Request $request, GrupoMusical $grupoMusical): RedirectResponse
     {
-        abort_unless(auth()->user()?->canManageMusicalGroups(), 403);
+        abort_unless($this->canManageGrupo($grupoMusical), 403);
 
         $validated = $request->validate([
             'nombre_grupo' => ['required', 'string', 'max:50'],

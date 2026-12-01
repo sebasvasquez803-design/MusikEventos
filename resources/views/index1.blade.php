@@ -29,6 +29,14 @@
             <p>Mi perfil</p>
         </div>
     </a>
+    @if(auth()->user()?->isRepresentativeLegal())
+    <a href="{{ route('grupo.profile') }}" class="user-profile nav-group-profile-link" aria-label="Ver perfil de mi grupo">
+        <div class="user-profile-inner nav-profile-inner">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <p>Mi grupo</p>
+        </div>
+    </a>
+    @endif
     <!-- BOTÓN CUANDO EL USUARIO ESTÁ AUTENTICADO (LOG OUT) -->
     <form method="POST" action="{{ route('logout') }}">
         @csrf

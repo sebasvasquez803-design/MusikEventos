@@ -50,9 +50,12 @@ Route::view('/curriculum-representante', 'formularios.curriculum_rep')
 Route::post('/curriculum-representante', [CurriculumController::class, 'storeFromRepresentative'])
     ->middleware('auth')
     ->name('curriculum.rep.store');
-Route::view('/dash-rep', 'dash_rep')
+Route::get('/dash-rep', [GrupoMusicalController::class, 'representativeDashboard'])
     ->middleware('auth')
     ->name('dash.rep');
+Route::get('/perfil-grupo', [GrupoMusicalController::class, 'groupProfile'])
+    ->middleware('auth')
+    ->name('grupo.profile');
 
 // Sección administrativa del panel principal, donde se manejan géneros, subgéneros y usuarios.
 // Rutas web para crear, editar y eliminar grupos musicales.
@@ -68,11 +71,14 @@ Route::delete('/resenas/{resena}', [ResenaController::class, 'destroyFromForm'])
 Route::view('/mas-info', 'formularios.mas_info')->name('mas_info');
 Route::view('/regGrupMusc','sesion.regGrupSig')->name('siguiente');
 
-Route::middleware(['auth', 'can:access-admin-panel'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('/grupo-musical/{grupoMusical}/editar', [GrupoMusicalController::class, 'edit'])
         ->name('grupo-musical.edit');
     Route::put('/grupo-musical/{grupoMusical}', [GrupoMusicalController::class, 'updateFromForm'])
         ->name('grupo-musical.update');
+});
+
+Route::middleware(['auth', 'can:access-admin-panel'])->group(function () {
     Route::delete('/grupo-musical/{grupoMusical}', [GrupoMusicalController::class, 'destroyFromForm'])
         ->name('grupo-musical.destroy');
 
