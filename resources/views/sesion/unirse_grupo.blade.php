@@ -87,7 +87,7 @@
                         data-name="{{ $grupo->nombre_grupo }}"
                         data-genre="{{ $grupo->subgenero->nombre_subgenero ?? '' }}">
                         <div class="join-card-media">
-                            <img src="{{ $imagen }}" alt="{{ $grupo->nombre_grupo }}">
+                            <img src="{{ $imagen }}" alt="{{ $grupo->nombre_grupo }}" loading="lazy" decoding="async">
                             <span>{{ $grupo->subgenero->nombre_subgenero ?? 'Grupo musical' }}</span>
                         </div>
                         <div class="join-card-body">

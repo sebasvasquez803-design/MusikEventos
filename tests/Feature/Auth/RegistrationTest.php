@@ -118,6 +118,7 @@ class RegistrationTest extends TestCase
             'apellido' => 'Torres',
             'numero_doc' => '1234567890',
             'id_tipo_persona' => 1,
+            'user_id' => $user->id,
         ]);
 
         $this->assertDatabaseHas('curriculum', [

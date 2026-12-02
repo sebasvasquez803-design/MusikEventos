@@ -48,12 +48,10 @@ function filterByGenre(genre) {
     });
 }
 
-// ✅ Import del calendario modal
-import { iniciarCalendarioModal } from './calendario-modal.js';
-
 const infoToggleButtons = document.querySelectorAll('.info-toggle');
 const infoPanel = document.getElementById('info-panel');
 let selectedGroupPrice = 0;
+let calendarModulePromise = null;
 
 if (infoPanel) {
     const nameEl = document.getElementById('info-panel-name');
@@ -143,8 +141,12 @@ if (infoPanel) {
                 `).join('');
             }
 
+            if (reviewsContainer) {
+                reviewsContainer.onclick = null;
+            }
+
             if (canAdmin && reviewsContainer) {
-                reviewsContainer.addEventListener('click', (evt) => {
+                reviewsContainer.onclick = (evt) => {
                     const editBtn = evt.target.closest('.review-edit');
                     if (editBtn) {
                         const id = editBtn.dataset.id;
@@ -187,7 +189,7 @@ if (infoPanel) {
                             if (res.ok) location.reload(); else alert('Error al eliminar');
                         }).catch(() => alert('Error al eliminar'));
                     }
-                });
+                };
             }
 
             if (videoFrame || videoElement) {
@@ -264,7 +266,10 @@ if (infoPanel) {
 
             // ✅ Iniciar calendario DESPUÉS de que el modal es visible
             setTimeout(() => {
-                iniciarCalendarioModal(groupNit);
+                calendarModulePromise ??= import('./calendario-modal.js');
+                calendarModulePromise
+                    .then(({ iniciarCalendarioModal }) => iniciarCalendarioModal(groupNit))
+                    .catch((error) => console.error('No se pudo cargar el calendario del grupo.', error));
             }, 150);
         });
     });

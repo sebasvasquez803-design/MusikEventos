@@ -7,7 +7,7 @@
     <title>Mi perfil | MusikEventos</title>
     <link rel="shortcut icon" href="{{ asset('storage/img/grupos/logoMusikEventos.png') }}" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
-    @vite(['resources/css/perfil.css', 'resources/js/app.js', 'resources/js/transicion.js'])
+    @vite(['resources/css/perfil.css', 'resources/js/transicion.js'])
 </head>
 <body>
     <header class="perfil-header">
@@ -145,7 +145,7 @@
                                 : asset('storage/img/inside.jpeg');
                         @endphp
                         <article class="perfil-card">
-                            <img class="perfil-card__image" src="{{ $grupoImagen }}" alt="{{ $grupo?->nombre_grupo ?? 'Grupo musical' }}">
+                            <img class="perfil-card__image" src="{{ $grupoImagen }}" alt="{{ $grupo?->nombre_grupo ?? 'Grupo musical' }}" loading="lazy" decoding="async">
                             <div class="perfil-card__body">
                                 <span class="perfil-card__type">Grupo reservado</span>
                                 <h3>{{ $grupo?->nombre_grupo ?? 'Grupo musical' }}</h3>
@@ -187,7 +187,7 @@
                             <div class="perfil-review__author">
                                 <div class="perfil-review__avatar">
                                     @if ($avatar)
-                                        <img src="{{ $avatar }}" alt="">
+                                        <img src="{{ $avatar }}" alt="" loading="lazy" decoding="async">
                                     @else
                                         <span>{{ mb_substr($nombreCompleto, 0, 1) }}</span>
                                     @endif

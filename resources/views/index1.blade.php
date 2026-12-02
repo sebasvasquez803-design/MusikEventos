@@ -8,6 +8,7 @@
     @vite('resources/css/style.css')
     <title>MusikEventos</title>
     <link rel="shortcut icon" href="{{ asset('storage/img/grupos/logoMusikEventos.png') }}" type="image/x-icon">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
 </head>
@@ -70,14 +71,18 @@
 
     <nav class="menu" aria-label="Navegación principal">
         <ul>
-            @auth
-                <li>
-                    <a class="nav-register-link" href="{{ route('dash.rep') }}">
-                        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
-                        <span>ÚNETE O REGISTRA TU GRUPO</span>
-                    </a>
-                </li>
-            @endauth
+            <li>
+                <a class="nav-register-link" href="{{ route('grupo.unirse') }}">
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                    <span>UNIRME A UN GRUPO</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-register-link" href="{{ route('dash.rep') }}">
+                    <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                    <span>CREAR GRUPO</span>
+                </a>
+            </li>
             <li>
                 <a class="nav-calendar-link" href="{{ route('calendario') }}">
                     <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>

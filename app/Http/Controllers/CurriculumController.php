@@ -66,7 +66,7 @@ class CurriculumController extends Controller
         $nombreUsuario = $validated['nombre'] ?? $user->name;
         $apellido = $validated['apellido'] ?? '';
 
-        DB::transaction(function () use ($numeroDoc, $nombreUsuario, $apellido, $validated) {
+        DB::transaction(function () use ($user, $numeroDoc, $nombreUsuario, $apellido, $validated) {
             TipoPersona::firstOrCreate(
                 ['id_tipo_persona' => 1],
                 ['nombre_tipo' => 'Representante_legal'],
@@ -75,6 +75,7 @@ class CurriculumController extends Controller
             Usuario::updateOrCreate(
                 ['numero_doc' => $numeroDoc],
                 [
+                    'user_id' => $user->id,
                     'tipo_doc' => 'CC',
                     'id_tipo_persona' => 1,
                     'nombre' => $nombreUsuario,

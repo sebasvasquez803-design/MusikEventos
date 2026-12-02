@@ -80,7 +80,8 @@ class UserController extends Controller
                 fn ($query, $numeroDoc) => $query->where('numero_doc', $numeroDoc),
                 fn ($query) => $query->whereRaw('1 = 0')
             )
-            ->with('grupoMusical')
+            ->select(['id_reserva', 'fecha', 'hora', 'direccion', 'estado', 'numero_doc', 'nit'])
+            ->with('grupoMusical:id_grupo_musical,nit,nombre_grupo,avatar')
             ->latest('fecha')
             ->get();
 
@@ -90,7 +91,8 @@ class UserController extends Controller
                 fn ($query, $numeroDoc) => $query->where('numero_doc', $numeroDoc),
                 fn ($query) => $query->whereRaw('1 = 0')
             )
-            ->with('grupoMusical')
+            ->select(['id_resena', 'numero_estrellas', 'comentario', 'fecha', 'numero_doc', 'nit'])
+            ->with('grupoMusical:id_grupo_musical,nit,nombre_grupo')
             ->orderByDesc('fecha')
             ->orderByDesc('id_resena')
             ->get();

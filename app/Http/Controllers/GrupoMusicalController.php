@@ -15,8 +15,6 @@ class GrupoMusicalController extends Controller
 {
     public function representativeDashboard()
     {
-        abort_unless(auth()->user()?->isRepresentativeLegal(), 403);
-
         return view('dash_rep');
     }
 
@@ -29,11 +27,7 @@ class GrupoMusicalController extends Controller
         $grupos = $representante?->numero_doc
             ? GrupoMusical::query()
             ->where('numero_doc', $representante->numero_doc)
-            ->with([
-                'subgenero.genero',
-                'reservas.usuario',
-                'resenas.usuario',
-            ])
+            ->with('subgenero.genero')
             ->orderBy('nombre_grupo')
             ->get()
             : collect();
@@ -49,24 +43,55 @@ class GrupoMusicalController extends Controller
         }
 
         $hoy = now()->toDateString();
-        $proximasReservas = $grupo->reservas
-            ->filter(function ($reserva) use ($hoy) {
-                return $reserva->fecha
-                    && (string) $reserva->fecha >= $hoy
-                    && !in_array(strtolower((string) $reserva->estado), ['cancelado', 'cancelada'], true);
-            })
-            ->sortBy('fecha')
-            ->values();
+        $reservasQuery = $grupo->reservas();
+        $reservasCount = (clone $reservasQuery)->count();
+        $clientesAtendidos = (clone $reservasQuery)
+            ->whereNotNull('numero_doc')
+            ->distinct()
+            ->count('numero_doc');
+        $reservasRecientes = (clone $reservasQuery)
+            ->with('usuario')
+            ->orderByDesc('fecha')
+            ->orderByDesc('id_reserva')
+            ->limit(8)
+            ->get();
 
-        $promedioResenas = $grupo->resenas
+        $reservasFuturasQuery = (clone $reservasQuery)
+            ->where('fecha', '>=', $hoy)
+            ->where(function ($query) {
+                $query->whereNull('estado')
+                    ->orWhereRaw('LOWER(estado) NOT IN (?, ?)', ['cancelado', 'cancelada']);
+            });
+        $proximasReservasCount = (clone $reservasFuturasQuery)->count();
+        $proximaReserva = (clone $reservasFuturasQuery)
+            ->with('usuario')
+            ->orderBy('fecha')
+            ->orderBy('hora')
+            ->first();
+        $proximasReservas = collect($proximaReserva ? [$proximaReserva] : []);
+
+        $resenasQuery = $grupo->resenas();
+        $resenasCount = (clone $resenasQuery)->count();
+        $promedioResenas = (clone $resenasQuery)
             ->whereNotNull('numero_estrellas')
             ->avg('numero_estrellas');
+        $resenasRecientes = (clone $resenasQuery)
+            ->orderByDesc('fecha')
+            ->orderByDesc('id_resena')
+            ->limit(8)
+            ->get();
 
         return view('perfil_grupo', [
             'grupo' => $grupo,
             'grupos' => $grupos,
             'representante' => $representante,
+            'reservasCount' => $reservasCount,
+            'clientesAtendidos' => $clientesAtendidos,
+            'reservasRecientes' => $reservasRecientes,
             'proximasReservas' => $proximasReservas,
+            'proximasReservasCount' => $proximasReservasCount,
+            'resenasCount' => $resenasCount,
+            'resenasRecientes' => $resenasRecientes,
             'promedioResenas' => $promedioResenas ? round($promedioResenas, 1) : 0,
         ]);
     }
@@ -90,7 +115,16 @@ class GrupoMusicalController extends Controller
         $genero = trim((string) $request->query('genero'));
 
         $grupos = GrupoMusical::query()
-            ->with(['subgenero.genero'])
+            ->select([
+                'id_grupo_musical',
+                'nit',
+                'id_subgenero',
+                'nombre_grupo',
+                'logo',
+                'avatar',
+                'descripcion',
+            ])
+            ->with(['subgenero:id_subgenero,nombre_subgenero'])
             ->orderBy('nombre_grupo')
             ->get();
 
@@ -140,7 +174,7 @@ class GrupoMusicalController extends Controller
         $usuario = Auth::user();
         $solicitudes = DB::table('solicitudes_integrante')
             ->where('user_id', $usuario?->id)
-            ->get()
+            ->get(['nit', 'estado'])
             ->keyBy('nit');
 
         return view('sesion.unirse_grupo', [

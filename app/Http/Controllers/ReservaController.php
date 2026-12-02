@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Models\DetallePago;
 use App\Mail\ReservaConfirmada;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -185,11 +186,14 @@ class ReservaController extends Controller
     /**
      * Eventos ocupados de un grupo (para el modal de reserva).
      */
-    public function eventosBloqueados($nit): JsonResponse
+    public function eventosBloqueados(Request $request, string $nit): JsonResponse
     {
-        $reservas = Reserva::where('nit', $nit)
+        $reservasQuery = Reserva::query()
+            ->where('nit', $nit)
             ->whereIn('estado', ['activo', 'pendiente'])
-            ->get(['fecha', 'hora']);
+            ->select(['fecha', 'hora']);
+        $this->applyCalendarRange($reservasQuery, $request);
+        $reservas = $reservasQuery->get();
 
         $eventos = $reservas->map(function ($r) {
             $inicio = $r->fecha . 'T' . $r->hora;
@@ -219,7 +223,7 @@ class ReservaController extends Controller
     /**
      * Devuelve los eventos según el rol del usuario para el calendario completo.
      */
-    public function eventosCalendario(): JsonResponse
+    public function eventosCalendario(Request $request): JsonResponse
     {
         $usuario = Auth::user();
 
@@ -227,19 +231,28 @@ class ReservaController extends Controller
             return response()->json([]);
         }
 
-        $tipo = $usuario->id_tipo_persona; // 1=Rep.Legal, 2=Artista, 3=Cliente
+        $range = $this->validatedCalendarRange($request);
+        $perfil = $usuario->usuario;
+        $tipo = $perfil?->id_tipo_persona; // 1=Rep.Legal, 2=Artista, 3=Cliente
+
+        if (!$perfil) {
+            return response()->json([]);
+        }
 
         // Grupo musical o representante legal → eventos del grupo
         if (in_array($tipo, [1, 2])) {
-            $grupo = GrupoMusical::where('numero_doc', $usuario->numero_doc)->first();
+            $grupo = GrupoMusical::where('numero_doc', $perfil->numero_doc)->first();
 
             if (!$grupo) {
                 return response()->json([]);
             }
 
-            $reservas = Reserva::where('nit', $grupo->nit)
-                ->with('usuario')
-                ->get();
+            $reservasQuery = Reserva::query()
+                ->where('nit', $grupo->nit)
+                ->with('usuario:id_usuario,numero_doc,nombre,apellido')
+                ->select(['id_reserva', 'fecha', 'hora', 'estado', 'direccion', 'numero_doc', 'nit']);
+            $this->applyCalendarRange($reservasQuery, $request, $range);
+            $reservas = $reservasQuery->get();
 
             return response()->json($reservas->map(function ($r) {
                 return [
@@ -257,9 +270,12 @@ class ReservaController extends Controller
 
         // Cliente → sus propias reservas
         if ($tipo === 3) {
-            $reservas = Reserva::where('numero_doc', $usuario->numero_doc)
-                ->with('grupoMusical')
-                ->get();
+            $reservasQuery = Reserva::query()
+                ->where('numero_doc', $perfil->numero_doc)
+                ->with('grupoMusical:id_grupo_musical,nit,nombre_grupo')
+                ->select(['id_reserva', 'fecha', 'hora', 'estado', 'direccion', 'numero_doc', 'nit']);
+            $this->applyCalendarRange($reservasQuery, $request, $range);
+            $reservas = $reservasQuery->get();
 
             return response()->json($reservas->map(function ($r) {
                 return [
@@ -276,5 +292,34 @@ class ReservaController extends Controller
         }
 
         return response()->json([]);
+    }
+
+    /**
+     * Restrict calendar feeds to the currently visible date range.
+     */
+    private function applyCalendarRange(Builder $query, Request $request, ?array $range = null): void
+    {
+        $range ??= $this->validatedCalendarRange($request);
+
+        if (isset($range['start'])) {
+            $query->where('fecha', '>=', Carbon::parse($range['start'])->toDateString());
+        }
+
+        if (isset($range['end'])) {
+            $query->where('fecha', '<', Carbon::parse($range['end'])->toDateString());
+        }
+    }
+
+    /**
+     * FullCalendar sends an inclusive start and exclusive end for each view.
+     *
+     * @return array{start?: string, end?: string}
+     */
+    private function validatedCalendarRange(Request $request): array
+    {
+        return $request->validate([
+            'start' => ['sometimes', 'date'],
+            'end' => ['sometimes', 'date'],
+        ]);
     }
 }

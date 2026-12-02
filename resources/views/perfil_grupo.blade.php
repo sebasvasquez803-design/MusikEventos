@@ -6,7 +6,7 @@
     <title>{{ $grupo?->nombre_grupo ?? 'Mi grupo' }} | Perfil del grupo</title>
     <link rel="shortcut icon" href="{{ asset('storage/img/grupos/logoMusikEventos.png') }}" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
-    @vite(['resources/css/perfil.css', 'resources/js/app.js', 'resources/js/transicion.js'])
+    @vite(['resources/css/perfil.css', 'resources/js/transicion.js'])
 </head>
 <body>
     <header class="perfil-header">
@@ -56,7 +56,7 @@
                     @endphp
                     <section class="perfil-panel perfil-grupo-listado" aria-labelledby="grupo-{{ $grupoListado->id_grupo_musical }}">
                         <div class="perfil-grupo-listado__heading">
-                            <img src="{{ $imagenListado }}" alt="Imagen de {{ $grupoListado->nombre_grupo }}">
+                            <img src="{{ $imagenListado }}" alt="Imagen de {{ $grupoListado->nombre_grupo }}" loading="lazy" decoding="async">
                             <div>
                                 <span>Grupo musical</span>
                                 <h2 id="grupo-{{ $grupoListado->id_grupo_musical }}">{{ $grupoListado->nombre_grupo }}</h2>
@@ -79,7 +79,7 @@
                         @if ($grupoListado->logo_url || $grupoListado->video_url)
                             <div class="perfil-grupo-listado__media">
                                 @if ($grupoListado->logo_url)
-                                    <img src="{{ $grupoListado->logo_url }}" alt="Logo de {{ $grupoListado->nombre_grupo }}">
+                                    <img src="{{ $grupoListado->logo_url }}" alt="Logo de {{ $grupoListado->nombre_grupo }}" loading="lazy" decoding="async">
                                 @endif
                                 @if ($grupoListado->video_url)
                                     <a class="perfil-grupo-video" href="{{ str_starts_with($grupoListado->video_url, 'http') ? $grupoListado->video_url : asset('storage/'.$grupoListado->video_url) }}" target="_blank" rel="noopener">
@@ -93,7 +93,6 @@
             </div>
         @elseif ($grupo)
             @php
-                $clientesAtendidos = $grupo->reservas->pluck('numero_doc')->filter()->unique()->count();
                 $imagenGrupo = $grupo->avatar_url ?: asset('storage/img/inside.jpeg');
             @endphp
             <section class="perfil-hero perfil-grupo-hero" aria-labelledby="nombre-grupo">
@@ -129,7 +128,7 @@
             <section class="perfil-resumen" aria-label="Resumen del grupo">
                 <article class="perfil-stat">
                     <span class="perfil-stat__icon"><i class="fa-solid fa-ticket"></i></span>
-                    <div><strong>{{ $grupo->reservas->count() }}</strong><p>Reservas recibidas</p></div>
+                    <div><strong>{{ $reservasCount }}</strong><p>Reservas recibidas</p></div>
                 </article>
                 <article class="perfil-stat">
                     <span class="perfil-stat__icon"><i class="fa-solid fa-users"></i></span>
@@ -141,7 +140,7 @@
                 </article>
                 <article class="perfil-stat">
                     <span class="perfil-stat__icon"><i class="fa-solid fa-calendar-day"></i></span>
-                    <div><strong>{{ $proximasReservas->count() }}</strong><p>Próximos eventos</p></div>
+                    <div><strong>{{ $proximasReservasCount }}</strong><p>Próximos eventos</p></div>
                 </article>
             </section>
 
@@ -201,12 +200,12 @@
                 <section class="perfil-panel" id="reservas-grupo" aria-labelledby="titulo-reservas-grupo">
                     <div class="perfil-panel__header">
                         <div><span><i class="fa-solid fa-calendar-check"></i></span><h2 id="titulo-reservas-grupo">Reservas del grupo</h2></div>
-                        <b>{{ $grupo->reservas->count() }}</b>
+                        <b>{{ $reservasCount }}</b>
                     </div>
                     <div class="perfil-lista">
-                        @forelse ($grupo->reservas->sortByDesc('fecha')->take(8) as $reserva)
+                        @forelse ($reservasRecientes as $reserva)
                             <article class="perfil-card">
-                                <img class="perfil-card__image" src="{{ $imagenGrupo }}" alt="{{ $grupo->nombre_grupo }}">
+                                <img class="perfil-card__image" src="{{ $imagenGrupo }}" alt="{{ $grupo->nombre_grupo }}" loading="lazy" decoding="async">
                                 <div class="perfil-card__body">
                                     <span class="perfil-card__type">Reserva</span>
                                     <h3>{{ $reserva->direccion ?: 'Dirección por confirmar' }}</h3>
@@ -234,10 +233,10 @@
                 <section class="perfil-panel" id="resenas-grupo" aria-labelledby="titulo-resenas-grupo">
                     <div class="perfil-panel__header">
                         <div><span><i class="fa-solid fa-star"></i></span><h2 id="titulo-resenas-grupo">Reseñas del grupo</h2></div>
-                        <b>{{ $grupo->resenas->count() }}</b>
+                        <b>{{ $resenasCount }}</b>
                     </div>
                     <div class="perfil-lista">
-                        @forelse ($grupo->resenas->sortByDesc('fecha')->take(8) as $resena)
+                        @forelse ($resenasRecientes as $resena)
                             <article class="perfil-review">
                                 <div class="perfil-review__author">
                                     <div class="perfil-review__avatar"><span>{{ mb_substr($resena->nombre_usuario ?: 'U', 0, 1) }}</span></div>

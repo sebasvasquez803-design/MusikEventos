@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Teams\CreateTeam;
 use App\Models\User;
 use App\Models\Usuario;
+use App\Models\TipoPersona;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,11 @@ class RepresentanteLegalRegistrationController extends Controller
         ]);
 
         $user = DB::transaction(function () use ($validated, $createTeam): User {
+            TipoPersona::firstOrCreate(
+                ['id_tipo_persona' => 1],
+                ['nombre_tipo' => 'Representante_legal'],
+            );
+
             $user = User::create([
                 'name' => trim($validated['nombre'].' '.$validated['apellido']),
                 'email' => $validated['email'],
